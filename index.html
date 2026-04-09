@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gerador de GRU - AGU</title>
+<style>
+  body { margin:0; font-family: "Segoe UI", Arial; background:#f4f6f9; }
+  .topbar { background:#1b2a41; color:white; padding:10px 20px; display:flex; align-items:center; gap:15px; }
+  .topbar span { font-size:18px; font-weight:600; }
+  .container { max-width:900px; margin:30px auto; background:white; padding:30px; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  h2 { margin-top:0; color:#1b2a41; border-bottom:2px solid #e1e5eb; padding-bottom:10px; }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap:15px; }
+  .full-width { grid-column: span 2; }
+  label { font-weight:600; font-size:14px; display: block; margin-bottom: 5px; }
+  input { width:100%; padding:10px; border:1px solid #ccd2da; border-radius:4px; font-size:14px; box-sizing: border-box; }
+  
+  .buttons {
+    margin-top:25px;
+    display:flex;
+    gap:15px;
+    justify-content: flex-start; /* Alinha os botões ao início */
+  }
+
+  button {
+    padding:12px 25px; /* Tamanho interno padronizado */
+    border:none;
+    border-radius:4px;
+    font-weight:600;
+    cursor:pointer;
+    font-size: 14px;
+    min-width: 150px; /* Garante que ambos tenham o mesmo tamanho mínimo */
+    transition: background 0.2s;
+  }
+
+  .success { background:#168821; color:white; }
+  .neutral { background:#6c757d; color:white; }
+  .success:hover { background:#126d1a; }
+  .neutral:hover { background:#5a6268; }
+
+  .result {
+    margin-top:20px;
+    background:#f8f9fb;
+    padding:15px;
+    border:1px solid #dde2ea;
+    border-radius:4px;
+    font-size:13px;
+    white-space:pre-wrap;
+    word-break: break-all;
+    color: #666;
+    min-height: 40px;
+  }
+  .error { color:#d00000; font-size:12px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>Gerador de GRU</span>
+</div>
+
+<div class="container">
+  <h2>Preenchimento da GRU</h2>
+
+  <div class="grid">
+    <div class="full-width">
+      <label>Nome do Contribuinte</label>
+      <input id="nome" placeholder="Ex: Nome Completo">
+    </div>
+
+    <div class="full-width">
+      <label>CPF ou CNPJ</label>
+      <input id="doc" oninput="mascaraDoc(this)" placeholder="000.000.000-00 ou 00.000.000/0000-00">
+      <div id="docErro" class="error"></div>
+    </div>
+
+    <div class="full-width">
+      <label>Número de Referência</label>
+      <input id="ref" oninput="limparEspacos(this); limparReferencia(this)" placeholder="Apenas números">
+    </div>
+
+    <div>
+      <label>Competência (MM/AAAA)</label>
+      <input id="competencia" oninput="mascaraCompetencia(this)" maxlength="7" placeholder="00/0000">
+    </div>
+
+    <div>
+      <label>Vencimento (DD/MM/AAAA)</label>
+      <input id="vencimento" oninput="mascaraData(this)" maxlength="10" placeholder="00/00/0000">
+    </div>
+
+    <div class="full-width">
+      <label>Valor Principal (R$)</label>
+      <input id="valor" oninput="mascaraValor(this)" placeholder="0,00">
+    </div>
+
+    <div>
+      <label>Unidade Gestora (UG)</label>
+      <input id="ug" oninput="limparEspacos(this)" placeholder="Ex: 070026">
+    </div>
+    <div>
+      <label>Código de Recolhimento</label>
+      <input id="cr" oninput="mascaraCR(this)" maxlength="7" placeholder="Ex: 13802-9">
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button class="success" onclick="processarEAbrir()">Gerar GRU</button>
+    <button class="neutral" onclick="processarECopiar()">Copiar Link</button>
+  </div>
+
+  <div class="result" id="resultado">O link aparecerá aqui após clicar em um dos botões.</div>
+</div>
+
+<script>
+function limparEspacos(i) { i.value = i.value.replace(/\s+/g, ''); }
+
+function mascaraCR(i) {
+  let v = i.value.replace(/\D/g, '');
+  if (v.length > 5) v = v.substring(0, 5) + '-' + v.substring(5, 6);
+  i.value = v;
+}
+
+function mascaraDoc(i){
+  let v=i.value.replace(/\D/g,'');
+  if(v.length<=11){
+    v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  } else {
+    v=v.replace(/(\d{2})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2');
+  }
+  i.value=v;
+}
+
+function mascaraData(i){
+  let v = i.value.replace(/\D/g,'');
+  if(v.length > 2) v = v.substring(0,2) + '/' + v.substring(2);
+  if(v.length > 5) v = v.substring(0,5) + '/' + v.substring(5,9);
+  i.value = v;
+}
+
+function mascaraCompetencia(i){
+  let v = i.value.replace(/\D/g,'');
+  if(v.length > 2) v = v.substring(0,2) + '/' + v.substring(2,6);
+  i.value = v;
+}
+
+function mascaraValor(i) {
+  let v = i.value.replace(/\D/g, '');
+  v = (v / 100).toFixed(2) + '';
+  v = v.replace(".", ",");
+  v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+  i.value = v;
+}
+
+function limparReferencia(i){ i.value = i.value.replace(/[^0-9]/g,''); }
+
+function construirLink() {
+  const ug = document.getElementById('ug').value;
+  const cr = document.getElementById('cr').value;
+  const ref = document.getElementById('ref').value;
+  const doc = document.getElementById('doc').value;
+  const nome = document.getElementById('nome').value;
+  const valorVisual = document.getElementById('valor').value;
+  const venc = document.getElementById('vencimento').value;
+  const comp = document.getElementById('competencia').value;
+
+  if(!nome || !doc || !valorVisual || !ug || !cr){
+    alert("Por favor, preencha todos os campos obrigatórios.");
+    return null;
+  }
+
+  let valorLink = valorVisual.replace(/\./g, '');
+  const nomeCod = encodeURIComponent(nome).replace(/%20/g, '+');
+  const docCod = encodeURIComponent(doc);
+  const compCod = encodeURIComponent(comp);
+  const vencCod = encodeURIComponent(venc);
+  const valorCod = encodeURIComponent(valorLink);
+
+  return `https://pagtesouro.tesouro.gov.br/api/gru/portal/boleto-gru?codigoUg=${ug}&codigoRecolhimento=${cr}&cpfCnpjContribuinte=${docCod}&nomeContribuinte=${nomeCod}&numeroReferencia=${ref}&competencia=${compCod}&vencimento=${vencCod}&valorPrincipal=${valorCod}`;
+}
+
+function processarEAbrir() {
+  const link = construirLink();
+  if (link) {
+    document.getElementById('resultado').innerText = link;
+    window.open(link, '_blank');
+  }
+}
+
+function processarECopiar() {
+  const link = construirLink();
+  if (link) {
+    document.getElementById('resultado').innerText = link;
+    navigator.clipboard.writeText(link);
+    alert('Link gerado e copiado!');
+  }
+}
+</script>
+
+</body>
+</html>
